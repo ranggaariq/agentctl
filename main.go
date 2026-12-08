@@ -10,6 +10,7 @@ import (
 	"github.com/ranggaariq/agentctl/internal/mcp"
 	"github.com/ranggaariq/agentctl/internal/plugin"
 	"github.com/ranggaariq/agentctl/internal/skill"
+	"github.com/ranggaariq/agentctl/internal/syncer"
 )
 
 func main() {
@@ -53,6 +54,23 @@ func run(args []string) error {
 			}
 			i++
 			opts.CustomName = args[i]
+		case "--prefer":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--prefer requires an agent name")
+			}
+			i++
+			opts.PreferAgent = args[i]
+		case "--exclude":
+			if i+1 >= len(args) {
+				return fmt.Errorf("--exclude requires a comma-separated list")
+			}
+			i++
+			for _, ex := range strings.Split(args[i], ",") {
+				ex = strings.TrimSpace(ex)
+				if ex != "" {
+					opts.Exclude = append(opts.Exclude, ex)
+				}
+			}
 		case "--skill":
 			if i+1 >= len(args) {
 				return fmt.Errorf("--skill requires a value")
@@ -177,6 +195,24 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		default:
 			return fmt.Errorf("unknown resource type %q", rtype)
 		}
+	case "sync":
+		if rawType == "" {
+			return syncer.SyncAll(paths, opts)
+		}
+		rtype, err := config.NormalizeType(rawType)
+		if err != nil {
+			return err
+		}
+		switch rtype {
+		case "skill":
+			_, err := syncer.SyncSkills(paths, opts)
+			return err
+		case "mcp":
+			_, err := syncer.SyncMCPs(paths, opts)
+			return err
+		default:
+			return fmt.Errorf("sync supports 'skill' or 'mcp' (got %q)", rtype)
+		}
 	case "list", "ls":
 		rtype, err := config.NormalizeType(rawType)
 		if err != nil {
@@ -189,7 +225,7 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		printUsage()
 		return nil
 	default:
-		return fmt.Errorf("unknown action %q (expected: add, remove, update, list, status)", action)
+		return fmt.Errorf("unknown action %q (expected: add, remove, update, sync, list, status)", action)
 	}
 }
 
@@ -199,6 +235,7 @@ Agents: claude, codex, agy, omp, commandcode
 
 %s
   agentctl <action> <type> [target] [options] [-- extra-args...]
+  agentctl sync [skill|mcp] [options]
   agentctl list [skill|mcp|plugin]
   agentctl update [skill|mcp|plugin] [target]
   agentctl status
@@ -207,6 +244,7 @@ Agents: claude, codex, agy, omp, commandcode
   add              Install a skill, mcp, or plugin globally for all agents
   remove, rm       Remove an installed skill, mcp, or plugin from all agents
   update, up       Check upstream repo(s) for updates and sync if changed
+  sync             Consolidate existing skills & MCPs across agents (keeps newest)
   list, ls         List managed resources and global MCPs across agents
   status, doctor   Show detected agents, config paths, and health
 
@@ -220,6 +258,8 @@ Agents: claude, codex, agy, omp, commandcode
   --all                Include all SKILL.md files in repo (ignore plugin.json filter)
   --skill <name>       Install only specific skill(s) from repo (repeatable)
   --name <name>        Override resource name (useful for URL/npm MCPs)
+  --prefer <agent>     Prefer a specific agent when resolving sync conflicts
+  --exclude <csv>      Comma-separated skill/MCP names to skip during sync
   --env <KEY=VAL>      Add environment variable for MCP server (repeatable)
   --agents <csv>       Comma-separated subset: claude,codex,agy,omp,commandcode
   --dry-run            Show planned changes without modifying files
@@ -243,6 +283,10 @@ Agents: claude, codex, agy, omp, commandcode
   agentctl add plugin https://github.com/owner/plugin-repo
   agentctl update plugin
   agentctl remove plugin plugin-name
+
+  agentctl sync --dry-run
+  agentctl sync skill --exclude caveman,ponytail
+  agentctl sync mcp --prefer claude
 `,
 		config.Bold("agentctl"), config.Version,
 		config.Bold("USAGE"),
