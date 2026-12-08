@@ -14,18 +14,24 @@ var AllAgents = []string{"claude", "codex", "agy", "omp", "commandcode"}
 
 // Paths holds all global user-level paths for supported AI agents.
 type Paths struct {
-	HomeDir         string
-	StateDir        string
-	ReposDir        string
-	RegistryFile    string
-	AgentsSkillsDir string // Read natively by Codex, AGY, OMP, CommandCode
-	ClaudeSkillsDir string // Read natively by Claude Code
-	ClaudeMCPFile   string
-	CodexConfigFile string
-	AgyMCPFile      string
-	OmpMCPFile      string
-	CommandCodeMCP  string
-	AgyPluginsDir   string
+	HomeDir              string
+	StateDir             string
+	ReposDir             string
+	BackupsDir           string
+	RegistryFile         string
+	AgentsSkillsDir      string // Read natively by Codex, AGY, OMP, CommandCode
+	ClaudeSkillsDir      string // Read natively by Claude Code
+	CodexSkillsDir       string
+	AgySkillsDir         string
+	AgyCLISkillsDir      string
+	OmpSkillsDir         string
+	CommandCodeSkillsDir string
+	ClaudeMCPFile        string
+	CodexConfigFile      string
+	AgyMCPFile           string
+	OmpMCPFile           string
+	CommandCodeMCP       string
+	AgyPluginsDir        string
 }
 
 // Options holds parsed CLI flags for a single invocation.
@@ -34,8 +40,10 @@ type Options struct {
 	Force            bool
 	IncludeAllSkills bool
 	CustomName       string
+	PreferAgent      string
 	SelectedAgents   []string
 	FilterSkills     []string
+	Exclude          []string
 	MCPEnvs          []string
 	ExtraArgs        []string
 }
@@ -56,18 +64,24 @@ func PathsFromHome(home, stateOverride string) Paths {
 		stateDir = filepath.Join(home, ".agentctl")
 	}
 	return Paths{
-		HomeDir:         home,
-		StateDir:        stateDir,
-		ReposDir:        filepath.Join(stateDir, "repos"),
-		RegistryFile:    filepath.Join(stateDir, "registry.json"),
-		AgentsSkillsDir: filepath.Join(home, ".agents", "skills"),
-		ClaudeSkillsDir: filepath.Join(home, ".claude", "skills"),
-		ClaudeMCPFile:   filepath.Join(home, ".claude.json"),
-		CodexConfigFile: filepath.Join(home, ".codex", "config.toml"),
-		AgyMCPFile:      filepath.Join(home, ".gemini", "config", "mcp_config.json"),
-		OmpMCPFile:      filepath.Join(home, ".omp", "agent", "mcp.json"),
-		CommandCodeMCP:  filepath.Join(home, ".commandcode", "mcp.json"),
-		AgyPluginsDir:   filepath.Join(home, ".gemini", "config", "plugins"),
+		HomeDir:              home,
+		StateDir:             stateDir,
+		ReposDir:             filepath.Join(stateDir, "repos"),
+		BackupsDir:           filepath.Join(stateDir, "backups"),
+		RegistryFile:         filepath.Join(stateDir, "registry.json"),
+		AgentsSkillsDir:      filepath.Join(home, ".agents", "skills"),
+		ClaudeSkillsDir:      filepath.Join(home, ".claude", "skills"),
+		CodexSkillsDir:       filepath.Join(home, ".codex", "skills"),
+		AgySkillsDir:         filepath.Join(home, ".gemini", "antigravity", "skills"),
+		AgyCLISkillsDir:      filepath.Join(home, ".gemini", "antigravity-cli", "skills"),
+		OmpSkillsDir:         filepath.Join(home, ".omp", "agent", "skills"),
+		CommandCodeSkillsDir: filepath.Join(home, ".commandcode", "skills"),
+		ClaudeMCPFile:        filepath.Join(home, ".claude.json"),
+		CodexConfigFile:      filepath.Join(home, ".codex", "config.toml"),
+		AgyMCPFile:           filepath.Join(home, ".gemini", "config", "mcp_config.json"),
+		OmpMCPFile:           filepath.Join(home, ".omp", "agent", "mcp.json"),
+		CommandCodeMCP:       filepath.Join(home, ".commandcode", "mcp.json"),
+		AgyPluginsDir:        filepath.Join(home, ".gemini", "config", "plugins"),
 	}
 }
 
