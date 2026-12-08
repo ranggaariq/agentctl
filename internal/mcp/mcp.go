@@ -445,6 +445,29 @@ func prepareGitMCP(paths config.Paths, opts config.Options, rawURL string) (Spec
 	return Spec{}, fmt.Errorf("could not detect runnable entrypoint for MCP repo %q; pass custom command after '--'", rawURL)
 }
 
+// WriteAgent writes a single MCP server spec to the named agent's global config.
+func WriteAgent(paths config.Paths, agent string, spec Spec, envMap map[string]string, dryRun bool) error {
+	switch agent {
+	case "claude":
+		return writeJSONAgent("claude", paths.ClaudeMCPFile, spec, envMap, dryRun)
+	case "codex":
+		var envPairs []string
+		for k, v := range envMap {
+			envPairs = append(envPairs, k+"="+v)
+		}
+		sort.Strings(envPairs)
+		return writeCodex(spec, envPairs, dryRun)
+	case "agy":
+		return writeJSONAgent("agy", paths.AgyMCPFile, spec, envMap, dryRun)
+	case "omp":
+		return writeJSONAgent("omp", paths.OmpMCPFile, spec, envMap, dryRun)
+	case "commandcode":
+		return writeJSONAgent("commandcode", paths.CommandCodeMCP, spec, envMap, dryRun)
+	default:
+		return fmt.Errorf("unknown agent %q", agent)
+	}
+}
+
 func writeJSONAgent(agent, cfgPath string, spec Spec, envMap map[string]string, dryRun bool) error {
 	entry := buildAgentEntry(agent, spec, envMap)
 	if dryRun {

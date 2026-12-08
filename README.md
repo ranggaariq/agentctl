@@ -82,6 +82,24 @@ agentctl update plugin
 agentctl remove plugin plugin-name
 ```
 
+### Cross-Agent Sync
+
+Consolidate skills or MCP servers that only exist in one agent (e.g. Claude-only or Codex-only) and keep the most recently updated version across all agents:
+
+```bash
+# Preview changes without modifying any files
+agentctl sync --dry-run
+
+# Sync both skills and MCP servers across all agents
+agentctl sync
+
+# Sync only skills, excluding plugin-managed skills to avoid duplicates
+agentctl sync skill --exclude caveman,ponytail
+
+# Sync only MCP servers, preferring Claude's config on conflicts
+agentctl sync mcp --prefer claude
+```
+
 ### Inspection & Maintenance
 
 ```bash
@@ -96,6 +114,8 @@ agentctl update                # Update all tracked skills, MCPs, and plugins
 - `--all` — Include all `SKILL.md` directories in a skill repository (ignore `.claude-plugin/plugin.json` filtering)
 - `--skill <name>` — Select specific skill(s) from a repository (repeatable)
 - `--name <alias>` — Override resource name
+- `--prefer <agent>` — Prefer a specific agent's copy when resolving sync conflicts
+- `--exclude <csv>` — Comma-separated skill or MCP names to skip during `sync`
 - `--env KEY=VAL` — Pass environment variables to an MCP server (repeatable)
 - `--agents <csv>` — Limit operations to a subset of agents (`claude,codex,agy,omp,commandcode`)
 - `--dry-run` — Preview changes without writing files
@@ -120,6 +140,10 @@ When given a bare name such as `figcraft`, `agentctl` resolves the executable in
 7. Existing entry in any configured agent's MCP file (for syncing across agents)
 
 All JSON config updates use atomic temp-file writes and preserve existing keys and file permissions.
+
+### Cross-Agent Sync
+- **Skills (`sync skill`)**: scans all agent skill directories (`~/.agents/skills`, `~/.claude/skills`, `~/.codex/skills`, `~/.gemini/antigravity*/skills`, `~/.omp/agent/skills`, `~/.commandcode/skills`), hashes each skill directory tree, selects the newest version by max file mtime (or `--prefer <agent>`), backs up any overwritten older versions to `~/.agentctl/backups/sync-<timestamp>/`, promotes the winner into `~/.agents/skills/<name>`, symlinks `~/.claude/skills/<name>`, and removes redundant duplicates in agents that already read `~/.agents/skills`.
+- **MCPs (`sync mcp`)**: reads MCP entries across all 5 agent configs (skipping internal servers such as `node_repl`) and replicates missing entries into each agent using its native JSON/TOML format.
 
 ## Development
 
