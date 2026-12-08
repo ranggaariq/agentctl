@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ranggaariq/agentctl/internal/config"
+	"github.com/ranggaariq/agentctl/internal/skill"
 )
 
 func main() {
@@ -106,20 +107,59 @@ func run(args []string) error {
 }
 
 func dispatch(paths config.Paths, opts config.Options, action, rawType, target string) error {
-	_ = paths
-	_ = opts
-	_ = target
-
 	switch action {
+	case "add":
+		rtype, err := config.NormalizeType(rawType)
+		if err != nil {
+			return err
+		}
+		if rtype == "" {
+			return fmt.Errorf("usage: agentctl add <skill|mcp|plugin> <target>")
+		}
+		if target == "" {
+			return fmt.Errorf("usage: agentctl add %s <target>", rtype)
+		}
+		switch rtype {
+		case "skill":
+			return skill.Add(paths, opts, target)
+		default:
+			return fmt.Errorf("resource type %q not yet implemented", rtype)
+		}
+	case "remove", "rm":
+		rtype, err := config.NormalizeType(rawType)
+		if err != nil {
+			return err
+		}
+		if rtype == "" {
+			return fmt.Errorf("usage: agentctl remove <skill|mcp|plugin> <target>")
+		}
+		if target == "" {
+			return fmt.Errorf("usage: agentctl remove %s <target>", rtype)
+		}
+		switch rtype {
+		case "skill":
+			return skill.Remove(paths, opts, target)
+		default:
+			return fmt.Errorf("resource type %q not yet implemented", rtype)
+		}
+	case "update", "up":
+		if rawType == "" {
+			return skill.Update(paths, opts, "")
+		}
+		rtype, err := config.NormalizeType(rawType)
+		if err != nil {
+			return err
+		}
+		switch rtype {
+		case "skill":
+			return skill.Update(paths, opts, target)
+		default:
+			return fmt.Errorf("resource type %q not yet implemented", rtype)
+		}
 	case "help":
 		printUsage()
 		return nil
 	default:
-		if rawType != "" {
-			if _, err := config.NormalizeType(rawType); err != nil {
-				return err
-			}
-		}
 		return fmt.Errorf("unknown action %q (expected: add, remove, update, list, status)", action)
 	}
 }
