@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ranggaariq/agentctl/internal/config"
+	"github.com/ranggaariq/agentctl/internal/inspect"
 	"github.com/ranggaariq/agentctl/internal/mcp"
 	"github.com/ranggaariq/agentctl/internal/plugin"
 	"github.com/ranggaariq/agentctl/internal/skill"
@@ -176,6 +177,14 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		default:
 			return fmt.Errorf("unknown resource type %q", rtype)
 		}
+	case "list", "ls":
+		rtype, err := config.NormalizeType(rawType)
+		if err != nil {
+			return err
+		}
+		return inspect.List(paths, rtype)
+	case "status", "doctor":
+		return inspect.Status(paths)
 	case "help":
 		printUsage()
 		return nil
