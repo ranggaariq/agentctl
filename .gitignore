@@ -1,0 +1,6 @@
+/agentctl
+/bin/
+*.exe
+*.test
+*.out
+.DS_Store
