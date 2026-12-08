@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/ranggaariq/agentctl/internal/config"
+	"github.com/ranggaariq/agentctl/internal/mcp"
 	"github.com/ranggaariq/agentctl/internal/skill"
 )
 
@@ -122,6 +123,8 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		switch rtype {
 		case "skill":
 			return skill.Add(paths, opts, target)
+		case "mcp":
+			return mcp.Add(paths, opts, target)
 		default:
 			return fmt.Errorf("resource type %q not yet implemented", rtype)
 		}
@@ -139,12 +142,17 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		switch rtype {
 		case "skill":
 			return skill.Remove(paths, opts, target)
+		case "mcp":
+			return mcp.Remove(paths, opts, target)
 		default:
 			return fmt.Errorf("resource type %q not yet implemented", rtype)
 		}
 	case "update", "up":
 		if rawType == "" {
-			return skill.Update(paths, opts, "")
+			if err := skill.Update(paths, opts, ""); err != nil {
+				return err
+			}
+			return mcp.Update(paths, opts, "")
 		}
 		rtype, err := config.NormalizeType(rawType)
 		if err != nil {
@@ -153,6 +161,8 @@ func dispatch(paths config.Paths, opts config.Options, action, rawType, target s
 		switch rtype {
 		case "skill":
 			return skill.Update(paths, opts, target)
+		case "mcp":
+			return mcp.Update(paths, opts, target)
 		default:
 			return fmt.Errorf("resource type %q not yet implemented", rtype)
 		}
